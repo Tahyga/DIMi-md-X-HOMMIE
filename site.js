@@ -184,7 +184,7 @@ h=s<.12?265:(h+50)%360;
 d.style.setProperty('--accent-2','hsl('+Math.round(h)+','+Math.round(Math.max(s,.55)*100)+'%,'+Math.round(Math.min(Math.max(l,.45),.65)*100)+'%)');
 }catch(x){}})();`;
 
-const themeCss = fs.readFileSync(path.join(__dirname, 'views', 'theme.css'), 'utf8');
+const themeCss = fs.readFileSync(path.join(__dirname, 'theme.css'), 'utf8');
 const cache = {};
 
 /**
@@ -198,7 +198,7 @@ function render(view, lang) {
     const key = view + ':' + lang + ':' + tgUrl;
     if (cache[key]) return cache[key];
     const th = pickTheme();
-    let html = fs.readFileSync(path.join(__dirname, 'views', view + '.html'), 'utf8');
+    let html = fs.readFileSync(path.join(__dirname, view + '.html'), 'utf8');
 
     const T = (k) => bot.t(lang, k);
     const logoImg = (alt) => (logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(alt)}" />` : '');
