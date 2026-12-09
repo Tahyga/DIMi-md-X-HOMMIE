@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: dimi-md-x-hommie
+    name: dimi-md-x-hommie-bot
     runtime: node
     plan: free
     branch: main
