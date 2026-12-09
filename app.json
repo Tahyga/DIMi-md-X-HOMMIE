@@ -1,0 +1,22 @@
+{
+  "name": "DIMi md-X HOMMIE",
+  "description": "DIMi md-X HOMMIE WhatsApp bot with a pairing-code connection page",
+  "logo": "https://files.catbox.moe/4h8mbh.jpg",
+  "success_url": "/",
+  "env": {
+    "BOT_LANGUAGE": {
+      "description": "Default language of the bot and the website: en (English) or ht (Kreyol)",
+      "value": "en",
+      "required": false
+    },
+    "TELEGRAM_BOT_TOKEN": {
+      "description": "Optional: token of your Telegram bot (create it with @BotFather)",
+      "required": false
+    },
+    "MAX_SESSIONS": {
+      "description": "Maximum number of WhatsApp numbers that can be connected at the same time",
+      "value": "10",
+      "required": false
+    }
+  }
+}

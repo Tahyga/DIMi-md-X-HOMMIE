@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: dimi-md-x-hommie
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: MAX_SESSIONS
+        value: 10
+      - key: BOT_LANGUAGE
+        value: en
+      # Telegram (optional): create a bot with @BotFather and paste its token in the Render dashboard
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_OWNER_ID
+        sync: false
+    # Plan peye sèlman : disk pèsistan pou sesyon yo pa pèdi apre chak redeploy/restart.
+    # Dekomante liy sa yo EPI ajoute varyab SESSIONS_DIR=/var/data/sessions
+    # disk:
+    #   name: sessions
+    #   mountPath: /var/data
+    #   sizeGB: 1

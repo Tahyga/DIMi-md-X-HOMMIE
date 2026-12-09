@@ -1,0 +1,19 @@
+{
+  "name": "dimi-md-x-hommie",
+  "description": "DIMi md-X HOMMIE — WhatsApp + Telegram bot with a pairing-code connection page",
+  "version": "2.2.0",
+  "main": "./index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "author": "DIMi md-X HOMMIE",
+  "license": "GPL-3.0",
+  "dependencies": {
+    "@whiskeysockets/baileys": "npm:wolfsocket@1.0.1",
+    "express": "^4.18.1",
+    "pino": "^8.1.0"
+  }
+}
