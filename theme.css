@@ -1,0 +1,235 @@
+/* ==========================================================
+   THEME — driven by clone.js (theme.color / layout / mode)
+   <html data-layout="..." data-mode="..." data-color="...">
+   ========================================================== */
+
+/* ---------- base tokens (modern + dark) ---------- */
+:root{
+  --accent:#00e676;
+  --accent-2:color-mix(in srgb, var(--accent) 55%, #7c4dff);
+  --on-accent:#03130a;
+  --accent-bright:color-mix(in srgb, var(--accent) 78%, #fff);
+
+  --base:#04070a;
+  --ink:#fff;
+  --bg:color-mix(in srgb, var(--accent) 3%, var(--base));
+  --surface:rgba(8,14,12,.7);
+  --text:color-mix(in srgb, var(--accent) 8%, #fff);
+  --muted:color-mix(in srgb, var(--accent) 16%, #98a7a0);
+
+  --panel:color-mix(in srgb, var(--accent) 8%, var(--surface));
+  --panel-solid:color-mix(in srgb, var(--accent) 6%, #070d0a);
+  --input-bg:color-mix(in srgb, var(--accent) 4%, #04090a);
+  --drawer-bg:color-mix(in srgb, var(--accent) 5%, #050a08);
+  --header-bg:color-mix(in srgb, var(--bg) 85%, transparent);
+  --tabs-bg:rgba(0,0,0,.25);
+
+  --border:color-mix(in srgb, var(--accent) 28%, transparent);
+  --soft:color-mix(in srgb, var(--accent) 12%, transparent);
+  --glow:color-mix(in srgb, var(--accent) 35%, transparent);
+  --glow-strong:color-mix(in srgb, var(--accent) 55%, transparent);
+  --hair:color-mix(in srgb, var(--ink) 8%, transparent);
+
+  --btn-bg:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 86%, #000));
+  --bg-image:
+    radial-gradient(1200px 600px at 15% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    radial-gradient(1000px 500px at 110% 10%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 55%);
+  --font:'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --radius:16px;
+  --ctl-radius:10px;
+  --pill:999px;
+  --danger:#ff5d5d;
+  --warn-text:#ffb3b3;
+  --text-glow:0 0 22px var(--glow);
+}
+
+/* ---------- light mode ---------- */
+:root[data-mode="light"]{
+  --base:#f7f9f8;
+  --ink:#000;
+  --surface:rgba(255,255,255,.82);
+  --text:color-mix(in srgb, var(--accent) 6%, #0c1511);
+  --muted:color-mix(in srgb, var(--accent) 10%, #5b6862);
+  --accent-bright:color-mix(in srgb, var(--accent) 58%, #000);
+  --panel-solid:#fff;
+  --input-bg:#fff;
+  --drawer-bg:#fff;
+  --header-bg:color-mix(in srgb, var(--bg) 88%, transparent);
+  --tabs-bg:rgba(0,0,0,.05);
+  --border:color-mix(in srgb, var(--accent) 38%, transparent);
+  --soft:color-mix(in srgb, var(--accent) 14%, transparent);
+  --warn-text:#a32020;
+  --text-glow:none;
+  --bg-image:
+    radial-gradient(1200px 600px at 15% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    radial-gradient(1000px 500px at 110% 10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%);
+}
+
+/* ---------- shared bits ---------- */
+body{background:var(--bg-image), var(--bg); font-family:var(--font); color:var(--text);}
+.brand-title{color:var(--accent-bright);}
+
+/* ==========================================================
+   LAYOUT: modern  (default — uses the base tokens as they are)
+   ========================================================== */
+
+/* ==========================================================
+   LAYOUT: gradient
+   ========================================================== */
+:root[data-layout="gradient"]{
+  --radius:22px; --ctl-radius:14px;
+  --btn-bg:linear-gradient(135deg, var(--accent), var(--accent-2));
+  --bg-image:
+    radial-gradient(900px 600px at 0% -10%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 60%),
+    radial-gradient(900px 600px at 100% 10%, color-mix(in srgb, var(--accent-2) 38%, transparent), transparent 60%),
+    radial-gradient(900px 700px at 50% 112%, color-mix(in srgb, var(--accent-2) 24%, transparent), transparent 60%);
+  --panel:color-mix(in srgb, var(--accent-2) 9%, var(--surface));
+  --border:color-mix(in srgb, var(--accent-2) 38%, transparent);
+  --glow:color-mix(in srgb, var(--accent-2) 40%, transparent);
+  --text-glow:none;
+}
+:root[data-layout="gradient"] body{background-attachment:fixed;}
+:root[data-layout="gradient"] h1 b,
+:root[data-layout="gradient"] .brand-title,
+:root[data-layout="gradient"] .page-title h1{
+  background:linear-gradient(90deg, var(--accent-bright), var(--accent-2));
+  -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none;
+}
+:root[data-layout="gradient"] .cta-band{
+  background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent-2) 20%, transparent));
+}
+:root[data-layout="gradient"] .icon-badge{background:var(--btn-bg);}
+:root[data-layout="gradient"] .icon-badge svg{stroke:var(--on-accent);}
+:root[data-layout="gradient"] .hamburger span{background:var(--accent-2);}
+
+/* ==========================================================
+   LAYOUT: glass
+   ========================================================== */
+:root[data-layout="glass"]{
+  --radius:24px; --ctl-radius:14px;
+  --bg-image:
+    radial-gradient(520px 420px at 12% 8%, color-mix(in srgb, var(--accent) 58%, transparent), transparent 70%),
+    radial-gradient(560px 520px at 92% 30%, color-mix(in srgb, var(--accent-2) 52%, transparent), transparent 70%),
+    radial-gradient(640px 520px at 38% 108%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 70%);
+  --panel:color-mix(in srgb, var(--ink) 8%, transparent);
+  --panel-solid:color-mix(in srgb, var(--base) 82%, var(--ink) 6%);
+  --border:color-mix(in srgb, var(--ink) 20%, transparent);
+  --header-bg:color-mix(in srgb, var(--ink) 6%, transparent);
+  --drawer-bg:color-mix(in srgb, var(--base) 72%, transparent);
+  --input-bg:color-mix(in srgb, var(--ink) 8%, transparent);
+  --tabs-bg:color-mix(in srgb, var(--ink) 8%, transparent);
+  --soft:color-mix(in srgb, var(--ink) 12%, transparent);
+  --btn-bg:linear-gradient(135deg, color-mix(in srgb, var(--accent) 92%, transparent), color-mix(in srgb, var(--accent-2) 82%, transparent));
+  --text-glow:none;
+}
+:root[data-layout="glass"] body{background-attachment:fixed;}
+:root[data-layout="glass"] header,
+:root[data-layout="glass"] .card,
+:root[data-layout="glass"] .panel,
+:root[data-layout="glass"] .step,
+:root[data-layout="glass"] .cta-band,
+:root[data-layout="glass"] .badge,
+:root[data-layout="glass"] .tabs,
+:root[data-layout="glass"] .btn-outline,
+:root[data-layout="glass"] .mobile-panel,
+:root[data-layout="glass"] .toast{
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:0 8px 32px rgba(0,0,0,.18), inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+}
+:root[data-layout="glass"] .cta-band{background:var(--panel);}
+:root[data-layout="glass"] .hamburger span{background:var(--text);}
+
+/* ==========================================================
+   LAYOUT: minimal
+   ========================================================== */
+:root[data-layout="minimal"]{
+  --radius:6px; --ctl-radius:6px; --pill:6px;
+  --bg:var(--base);
+  --bg-image:none;
+  --text:color-mix(in srgb, var(--ink) 92%, transparent);
+  --muted:color-mix(in srgb, var(--ink) 55%, transparent);
+  --panel:transparent;
+  --panel-solid:var(--base);
+  --input-bg:transparent;
+  --tabs-bg:transparent;
+  --drawer-bg:var(--base);
+  --header-bg:color-mix(in srgb, var(--base) 92%, transparent);
+  --border:color-mix(in srgb, var(--ink) 15%, transparent);
+  --soft:color-mix(in srgb, var(--ink) 7%, transparent);
+  --btn-bg:var(--accent);
+  --glow:transparent; --glow-strong:transparent; --text-glow:none;
+}
+:root[data-layout="minimal"] header{-webkit-backdrop-filter:none; backdrop-filter:none;}
+:root[data-layout="minimal"] .card:hover{transform:none;}
+:root[data-layout="minimal"] .cta-btn:hover,
+:root[data-layout="minimal"] .btn:hover{transform:none; box-shadow:none; filter:brightness(1.08);}
+:root[data-layout="minimal"] .cta-btn{box-shadow:none;}
+:root[data-layout="minimal"] h1,
+:root[data-layout="minimal"] h2{letter-spacing:-.02em;}
+:root[data-layout="minimal"] .brand-title{letter-spacing:.12em;}
+:root[data-layout="minimal"] .cta-band{background:transparent;}
+:root[data-layout="minimal"] .icon-badge{background:transparent;}
+:root[data-layout="minimal"] .tab-btn.active{box-shadow:none;}
+:root[data-layout="minimal"] .code-box,
+:root[data-layout="minimal"] .qr-box img{box-shadow:none;}
+
+/* ==========================================================
+   LAYOUT: cyber
+   ========================================================== */
+:root[data-layout="cyber"]{
+  --font:'Courier New', ui-monospace, Menlo, Consolas, monospace;
+  --radius:0; --ctl-radius:0; --pill:0;
+  --bg:color-mix(in srgb, var(--accent) 3%, var(--base));
+  --bg-image:
+    linear-gradient(color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px),
+    radial-gradient(900px 500px at 50% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%);
+  --panel:color-mix(in srgb, var(--accent) 5%, var(--surface));
+  --border:color-mix(in srgb, var(--accent) 55%, transparent);
+  --btn-bg:var(--accent);
+  --glow:color-mix(in srgb, var(--accent) 55%, transparent);
+  --glow-strong:color-mix(in srgb, var(--accent) 85%, transparent);
+  --text-glow:0 0 14px var(--glow);
+}
+:root[data-layout="cyber"] body{background-size:34px 34px, 34px 34px, auto; background-attachment:fixed;}
+:root[data-layout="cyber"] body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:200;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px);
+}
+:root[data-layout="cyber"] :not(.dot){border-radius:0 !important;}
+:root[data-layout="cyber"] h1,
+:root[data-layout="cyber"] h2,
+:root[data-layout="cyber"] h3,
+:root[data-layout="cyber"] h4,
+:root[data-layout="cyber"] .brand-title,
+:root[data-layout="cyber"] .badge{text-transform:uppercase; letter-spacing:.06em;}
+:root[data-layout="cyber"] h1 b,
+:root[data-layout="cyber"] .brand-title{text-shadow:var(--text-glow);}
+:root[data-layout="cyber"] .section-head h2::before{content:"> "; color:var(--accent-bright);}
+:root[data-layout="cyber"] .cta-btn,
+:root[data-layout="cyber"] .btn:not(.btn-secondary){
+  clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  box-shadow:none; text-transform:uppercase; letter-spacing:.05em;
+}
+:root[data-layout="cyber"] .cta-btn:hover,
+:root[data-layout="cyber"] .btn:hover{filter:drop-shadow(0 0 8px var(--glow-strong)); box-shadow:none;}
+:root[data-layout="cyber"] .card,
+:root[data-layout="cyber"] .panel,
+:root[data-layout="cyber"] .step,
+:root[data-layout="cyber"] .cta-band{
+  box-shadow:inset 0 0 24px color-mix(in srgb, var(--accent) 9%, transparent), 0 0 16px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+:root[data-layout="cyber"] .cta-band{background:var(--panel);}
+:root[data-layout="cyber"][data-mode="light"] body::before{opacity:.35;}
+:root[data-layout="cyber"][data-mode="light"] .card,
+:root[data-layout="cyber"][data-mode="light"] .panel,
+:root[data-layout="cyber"][data-mode="light"] .step,
+:root[data-layout="cyber"][data-mode="light"] .cta-band{box-shadow:none;}
+
+/* language switch (EN | KR) */
+.lang-switch{display:inline-flex; gap:4px; align-items:center;}
+.lang-switch a{font-size:.78rem; font-weight:700; padding:5px 9px; border-radius:999px; border:1px solid var(--border); color:var(--muted); text-decoration:none; line-height:1;}
+.lang-switch a.active{background:var(--accent); color:var(--on-accent, #03130a); border-color:var(--accent);}
+.lang-switch a:hover{color:var(--accent-bright, var(--accent));}
+.lang-switch a.active:hover{color:var(--on-accent, #03130a);}

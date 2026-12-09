@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}" {{HTML_ATTRS}}>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{{t:pair.tab}} | {{BOTNAME}}</title>
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{min-height:100vh;}
+  a{color:inherit; text-decoration:none;}
+
+  header{
+    border-bottom:1px solid var(--border);
+    background:var(--header-bg); backdrop-filter:blur(10px);
+    position:sticky; top:0; z-index:20;
+  }
+  nav{max-width:900px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; padding:14px 20px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700;}
+  .brand img{width:34px; height:34px; border-radius:50%; border:1px solid var(--border);}
+  .back-link{color:var(--muted); font-size:.9rem; display:flex; align-items:center; gap:6px;}
+  .nav-right{display:flex; align-items:center; gap:14px;}
+  .back-link:hover{color:var(--accent-bright);}
+
+  main{max-width:900px; margin:0 auto; padding:40px 20px 80px;}
+
+  .page-title{text-align:center; margin-bottom:34px;}
+  .page-title h1{font-size:1.9rem; margin:0 0 10px;}
+  .page-title p{color:var(--muted); margin:0 auto; max-width:560px;}
+
+  .layout{display:grid; grid-template-columns:1.05fr .95fr; gap:24px; align-items:start;}
+  @media (max-width:760px){ .layout{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+    padding:26px;
+  }
+
+  label{display:block; font-size:.85rem; color:var(--muted); margin-bottom:8px;}
+  .input-row{display:flex; gap:10px;}
+  input[type="text"]{
+    flex:1; min-width:0; background:var(--input-bg); border:1px solid var(--border); color:var(--text);
+    padding:12px 14px; border-radius:var(--ctl-radius); font-size:1rem; outline:none;
+  }
+  input[type="text"]:focus{border-color:var(--accent-bright);}
+  .hint{font-size:.78rem; color:var(--muted); margin-top:8px;}
+
+  .btn{
+    background:var(--btn-bg); color:var(--on-accent); font-weight:700;
+    border:none; padding:12px 20px; border-radius:var(--ctl-radius); cursor:pointer; font-size:.95rem;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:.15s;
+  }
+  .btn:hover{transform:translateY(-1px); box-shadow:0 0 20px color-mix(in srgb, var(--accent) 40%, transparent);}
+  .btn:disabled{opacity:.5; cursor:not-allowed; transform:none; box-shadow:none;}
+  .btn-block{width:100%; margin-top:16px;}
+  .btn-secondary{background:transparent; border:1px solid var(--border); color:var(--text);}
+
+  .code-box{
+    margin-top:18px; text-align:center; background:var(--input-bg); border:1px dashed var(--border);
+    border-radius:12px; padding:22px; display:none;
+  }
+  .code-box.show{display:block;}
+  .code-box .code-value{
+    font-family:'Courier New', monospace; font-size:2.1rem; letter-spacing:4px; color:var(--accent-bright);
+    word-break:break-all;
+  }
+  .code-box .code-copy{margin-top:14px;}
+
+  .status-head{display:flex; align-items:center; gap:10px; margin-bottom:16px;}
+  .status-head h3{margin:0; font-size:1.05rem;}
+  .dot{width:10px; height:10px; border-radius:50%; background:var(--muted); flex:0 0 auto;}
+  .dot.pending{background:#ffc857; box-shadow:0 0 10px #ffc857; animation:blink 1.2s infinite;}
+  .dot.ready{background:var(--accent-bright); box-shadow:0 0 10px var(--accent-bright);}
+  .dot.failed{background:var(--danger); box-shadow:0 0 10px var(--danger);}
+  @keyframes blink{50%{opacity:.35;}}
+  .status-msg{color:var(--muted); font-size:.92rem; min-height:22px; margin:0;}
+
+  .group-link{display:none; margin-top:18px;}
+  .method-tabs{display:flex; gap:8px; margin-bottom:18px;}
+  .method-tab{flex:1; padding:10px 12px; border-radius:var(--pill); border:1px solid var(--border); background:transparent; color:var(--text); font-weight:700; cursor:pointer; transition:.2s;}
+  .method-tab.active{background:var(--btn-bg); color:var(--on-accent); border-color:transparent;}
+  .method-pane{display:none;}
+  .method-pane.active{display:block;}
+  .tg-box{margin-top:24px; padding-top:18px; border-top:1px solid var(--border);}
+  .tg-box h3{margin:0 0 8px; font-size:1rem;}
+  .group-link.show{display:block;}
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--panel-solid); border:1px solid var(--accent-bright); color:var(--text);
+    padding:12px 20px; border-radius:var(--ctl-radius); opacity:0; pointer-events:none; transition:.25s;
+    font-size:.9rem; z-index:100; max-width:90vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .note{
+    margin-top:16px; border:1px solid var(--border); background:color-mix(in srgb, var(--accent) 6%, transparent);
+    color:var(--muted); border-radius:var(--ctl-radius); padding:12px 14px; font-size:.82rem;
+  }
+
+  .instructions ol{margin:0; padding-left:20px; color:var(--muted); font-size:.92rem;}
+  .instructions li{margin-bottom:12px;}
+  .instructions li b{color:var(--text);}
+  .instructions h3{margin-top:0;}
+</style>
+{{THEME_HEAD}}
+</head>
+<body>
+
+<header>
+  <nav>
+    <div class="brand">
+      {{PAIR_LOGO}}
+      <span>{{BOTNAME}}</span>
+    </div>
+    <div class="nav-right">
+      {{LANG_SWITCH}}
+      <a class="back-link" href="/">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        {{t:pair.back}}
+      </a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="page-title">
+    <h1>{{t:pair.title}}</h1>
+    <p>{{t:pair.sub}}</p>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT: connection panel -->
+    <div class="panel">
+      <!--TG-->
+      <div class="method-tabs" role="tablist">
+        <button type="button" class="method-tab active" data-method="wa">{{t:pair.tabWa}}</button>
+        <button type="button" class="method-tab" data-method="tg">{{t:pair.tabTg}}</button>
+      </div>
+      <!--/TG-->
+      <div class="method-pane active" id="pane-wa">
+      <label for="phoneInput">{{t:pair.label}}</label>
+      <div class="input-row">
+        <input type="text" id="phoneInput" placeholder="{{t:pair.placeholder}}" inputmode="numeric" autocomplete="tel" maxlength="20" />
+      </div>
+      <p class="hint">{{t:pair.hint}}</p>
+
+      <button class="btn btn-block" id="generateCodeBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h7l-1 8 11-14h-7l1-8z"/></svg>
+        {{t:pair.btn}}
+      </button>
+
+      <div class="code-box" id="codeBox">
+        <div class="code-value" id="codeValue">----</div>
+        <button class="btn btn-secondary code-copy" id="copyCodeBtn">{{t:pair.copy}}</button>
+      </div>
+
+      <div class="instructions" style="margin-top:24px;">
+        <h3>{{t:pair.how}}</h3>
+        <ol>
+          <li>{{h:pair.s1}}</li>
+          <li>{{h:pair.s2}}</li>
+          <li>{{h:pair.s3}}</li>
+          <li>{{h:pair.s4}}</li>
+        </ol>
+      </div>
+
+      <div class="note">
+        {{h:pair.note}}
+      </div>
+      </div>
+      <!--TG-->
+      <div class="method-pane" id="pane-tg">
+        <label for="tgInput">{{t:pair.tgLabel}}</label>
+        <div class="input-row">
+          <input type="text" id="tgInput" placeholder="{{t:pair.tgPlaceholder}}" autocomplete="off" maxlength="64" />
+        </div>
+        <p class="hint">{{t:pair.tgHint}}</p>
+        <button class="btn btn-block" id="tgConnectBtn">{{t:pair.tgConnect}}</button>
+        <div class="note" style="margin-top:20px;">{{h:pair.tgNote}}</div>
+      </div>
+      <!--/TG-->
+    </div>
+
+    <!-- RIGHT: status panel -->
+    <div class="panel">
+      <div class="status-head">
+        <div class="dot" id="statusDot"></div>
+        <h3 id="statusTitle">{{t:st.idleTitle}}</h3>
+      </div>
+      <p class="status-msg" id="statusMsg">{{t:st.idleMsg}}</p>
+
+      <div class="group-link" id="groupLink">
+        <a class="btn btn-secondary btn-block" href="{{GROUP_LINK}}" target="_blank" rel="noopener">{{t:pair.join}}</a>
+      </div>
+
+      <!--TG-->
+      <div class="tg-box">
+        <h3>{{t:pair.tgTitle}}</h3>
+        <p class="status-msg">{{t:pair.tgText}}</p>
+        <a class="btn btn-secondary btn-block" href="{{TG_URL}}" target="_blank" rel="noopener">{{t:pair.tgBtn}}</a>
+      </div>
+      <!--/TG-->
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const GROUP_LINK = {{GROUP_LINK_JSON}};
+  const T = {{I18N_JSON}};
+  const toastEl = document.getElementById('toast');
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 3500);
+  }
+
+  const statusDot = document.getElementById('statusDot');
+  const statusTitle = document.getElementById('statusTitle');
+  const statusMsg = document.getElementById('statusMsg');
+  const groupBox = document.getElementById('groupLink');
+  const genBtn = document.getElementById('generateCodeBtn');
+  const genBtnHtml = genBtn.innerHTML;
+  const codeBox = document.getElementById('codeBox');
+  const codeValue = document.getElementById('codeValue');
+
+  let pollTimer = null;
+  let polls = 0;
+
+  function setStatus(kind, title, msg){
+    statusDot.className = 'dot ' + kind;
+    statusTitle.textContent = title;
+    statusMsg.textContent = msg;
+  }
+  function stopPolling(){
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  function startPolling(token){
+    stopPolling();
+    polls = 0;
+    groupBox.classList.remove('show');
+    setStatus('pending', T['st.waitTitle'], T['st.waitMsg']);
+    pollTimer = setInterval(async () => {
+      polls++;
+      try {
+        const res = await fetch('/status/' + encodeURIComponent(token) + '?lang={{LANG}}', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.status === 'connected') {
+          setStatus('ready', T['st.okTitle'], T['st.okMsg']);
+          if (GROUP_LINK) groupBox.classList.add('show');
+          stopPolling();
+        } else if (data.status === 'failed') {
+          setStatus('failed', T['st.failTitle'], data.error || T['st.failMsg']);
+          stopPolling();
+        } else if (data.status === 'not_found') {
+          setStatus('failed', T['st.expTitle'], T['st.expMsg']);
+          stopPolling();
+        } else if (polls > 80) { // ~4 minutes
+          setStatus('failed', T['st.toTitle'], T['st.toMsg']);
+          stopPolling();
+        }
+      } catch (e) { /* network hiccup: keep trying */ }
+    }, 3000);
+  }
+
+  genBtn.addEventListener('click', async () => {
+    const phone = document.getElementById('phoneInput').value.replace(/[^0-9]/g, '');
+    if (phone.length < 8 || phone.length > 15) { toast(T['js.invalid']); return; }
+
+    genBtn.disabled = true;
+    genBtn.textContent = T['js.generating'];
+    codeBox.classList.remove('show');
+    stopPolling();
+
+    try {
+      const res = await fetch('/code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ number: phone, lang: '{{LANG}}' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.code || !data.token) {
+        const msg = data.error || T['js.noCode'];
+        toast(msg);
+        setStatus('failed', T['st.noCodeTitle'], msg);
+      } else {
+        codeValue.textContent = data.code;
+        codeBox.classList.add('show');
+        startPolling(data.token);
+      }
+    } catch (e) {
+      toast(T['js.net']);
+    } finally {
+      genBtn.disabled = false;
+      genBtn.innerHTML = genBtnHtml;
+    }
+  });
+
+  document.getElementById('copyCodeBtn').addEventListener('click', () => {
+    const val = codeValue.textContent;
+    if (!navigator.clipboard) { toast(T['js.copyManual']); return; }
+    navigator.clipboard.writeText(val).then(() => toast(T['js.copied']), () => toast(T['js.copyManual']));
+  });
+
+  // ---- method switch (WhatsApp / Telegram) ----
+  const TG_URL = '{{TG_URL}}';
+  document.querySelectorAll('.method-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.method-tab').forEach((t) => t.classList.toggle('active', t === tab));
+      document.getElementById('pane-wa').classList.toggle('active', tab.dataset.method === 'wa');
+      document.getElementById('pane-tg').classList.toggle('active', tab.dataset.method === 'tg');
+    });
+  });
+  const tgBtn = document.getElementById('tgConnectBtn');
+  if (tgBtn) tgBtn.addEventListener('click', () => {
+    // optional value typed by the person (number, @user, group): only letters/digits/_/- can travel in the ?start= parameter
+    const raw = (document.getElementById('tgInput').value || '').trim().replace(/^@/, '');
+    const payload = raw.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+    window.open(TG_URL + (payload ? '?start=' + encodeURIComponent(payload) : ''), '_blank', 'noopener');
+  });
+</script>
+
+</body>
+</html>
