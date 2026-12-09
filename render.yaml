@@ -3,6 +3,8 @@ services:
     name: dimi-md-x-hommie
     runtime: node
     plan: free
+    branch: main
+    autoDeployTrigger: commit
     buildCommand: npm install --omit=dev
     startCommand: npm start
     healthCheckPath: /health
@@ -13,14 +15,9 @@ services:
         value: 10
       - key: BOT_LANGUAGE
         value: en
-      # Telegram (optional): create a bot with @BotFather and paste its token in the Render dashboard
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_OWNER_ID
         sync: false
-    # Plan peye sèlman : disk pèsistan pou sesyon yo pa pèdi apre chak redeploy/restart.
-    # Dekomante liy sa yo EPI ajoute varyab SESSIONS_DIR=/var/data/sessions
-    # disk:
-    #   name: sessions
-    #   mountPath: /var/data
-    #   sizeGB: 1
+    # Persistent sessions require a paid Render plan and a persistent disk.
+    # Configure SESSIONS_DIR=/var/data/sessions when enabling the disk.
