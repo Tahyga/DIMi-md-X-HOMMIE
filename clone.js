@@ -24,8 +24,8 @@ module.exports = {
   //  BRANDING
   // ------------------------------------------------------------
   brand: {
-    name: 'DIMi md-X HOMMIE',
-    botName: 'DIMi md-X HOMMIE',
+    name: 'Hommie MD pito',
+    botName: '𝑯𝒐𝒎𝒎𝒊𝒆 𝑴𝑫 𝒑𝒊𝒕𝒐',
     owner: 'DIMi-X HOMMIE',
     developer: 'DIMi-XHOMMIExTahyga',
     siteTitle: '{name}',          // tit nan ba anwo a (toujou an MAJIskil)
@@ -35,7 +35,7 @@ module.exports = {
   //  LOGO  (mete yon fichye logo.png nan rasin pwojè a, oswa itilize lyen an)
   // ------------------------------------------------------------
   logo: {
-    url: 'https://files.catbox.moe/4h8mbh.jpg',
+    url: 'https://files.catbox.moe/g0tpyh.jpg',
   },
 
   // ------------------------------------------------------------
@@ -59,7 +59,8 @@ module.exports = {
   // ------------------------------------------------------------
   group: {
     link: 'https://chat.whatsapp.com/E8Bh0pL3q8NBn6WqDCDiaL?s=cl&p=a&iam=2',
-    telegramLink: '',   // optional: link of your Telegram group. Telegram replies show it instead of the WhatsApp link.
+    telegramLink: 'https://t.me/+ErkMoSrnqd41YTA5',   // Telegram group
+    channelLink: 'https://whatsapp.com/channel/0029VbAxe8BFSAt3bdKOYO3c',   // WhatsApp channel
   },
 
   // ------------------------------------------------------------

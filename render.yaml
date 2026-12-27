@@ -2,7 +2,7 @@ services:
   - type: web
     name: dimi-md-x-hommie
     runtime: node
-    plan: free
+    plan: starter   # a persistent disk needs a paid plan (free plan has no disk)
     buildCommand: npm install --omit=dev
     startCommand: npm start
     healthCheckPath: /health
@@ -18,9 +18,15 @@ services:
         sync: false
       - key: TELEGRAM_OWNER_ID
         sync: false
-    # Plan peye sèlman : disk pèsistan pou sesyon yo pa pèdi apre chak redeploy/restart.
-    # Dekomante liy sa yo EPI ajoute varyab SESSIONS_DIR=/var/data/sessions
-    # disk:
-    #   name: sessions
-    #   mountPath: /var/data
-    #   sizeGB: 1
+      - key: SESSIONS_DIR
+        value: /var/data/sessions
+      # Hommie GPT (.hommiegpt): AI_PROVIDER=gemini + key from Google AI Studio (free tier)
+      - key: AI_PROVIDER
+        value: gemini
+      - key: AI_API_KEY
+        sync: false
+    # Disk pèsistan : sesyon WhatsApp yo, lis ban yo ak paramèt gwoup yo pa pèdi apre restart/redeploy.
+    disk:
+      name: sessions
+      mountPath: /var/data
+      sizeGB: 1

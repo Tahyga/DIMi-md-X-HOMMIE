@@ -21,7 +21,7 @@ const DEFAULTS = {
     logo: { url: '' },
     media: { video: '' },
     owner: { name: '', number: '' },
-    group: { link: '', telegramLink: '' },
+    group: { link: '', telegramLink: '', channelLink: '' },
     language: 'en',
     bot: {
         prefix: '.',
@@ -68,6 +68,8 @@ const vars = {
     prefix: String(config.bot.prefix || '.'),
     ownerNumber: ownerDigits ? '+' + ownerDigits : '',
     group: String(config.group.link || '').trim(),
+    channel: String(config.group.channelLink || '').trim(),
+    tgGroup: String(config.group.telegramLink || '').trim(),
     ownerTelegram: '',
 };
 // plain-text fill (WhatsApp messages)
@@ -148,8 +150,11 @@ const bot = {
     // the group link shown at the bottom of some replies ('' when none is configured)
     groupFor: (platform) => (platform === 'telegram' && config.group.telegramLink ? String(config.group.telegramLink).trim() : vars.group),
     footer: (lang, platform) => {
-        const g = bot.groupFor(platform);
-        return g ? i18n.t(lang, 'footer.group', { group: g }) : '';
+        const lines = [];
+        if (vars.group) lines.push(i18n.t(lang, 'footer.group', { group: vars.group }));
+        if (vars.channel) lines.push(i18n.t(lang, 'footer.channel', { link: vars.channel }));
+        if (vars.tgGroup) lines.push(i18n.t(lang, 'footer.tgGroup', { link: vars.tgGroup }));
+        return lines.join('\n\n');
     },
     // add the footer (group link) at the bottom of a reply
     withFooter: (text, lang, platform) => {
@@ -184,7 +189,12 @@ h=s<.12?265:(h+50)%360;
 d.style.setProperty('--accent-2','hsl('+Math.round(h)+','+Math.round(Math.max(s,.55)*100)+'%,'+Math.round(Math.min(Math.max(l,.45),.65)*100)+'%)');
 }catch(x){}})();`;
 
-const themeCss = fs.readFileSync(path.join(__dirname, 'views', 'theme.css'), 'utf8');
+// pages live in /views, but a flat upload (files next to site.js) works too
+const viewFile = (name) => {
+    const inFolder = path.join(__dirname, 'views', name);
+    return fs.existsSync(inFolder) ? inFolder : path.join(__dirname, name);
+};
+const themeCss = fs.readFileSync(viewFile('theme.css'), 'utf8');
 const cache = {};
 
 /**
@@ -198,7 +208,7 @@ function render(view, lang) {
     const key = view + ':' + lang + ':' + tgUrl;
     if (cache[key]) return cache[key];
     const th = pickTheme();
-    let html = fs.readFileSync(path.join(__dirname, 'views', view + '.html'), 'utf8');
+    let html = fs.readFileSync(viewFile(view + '.html'), 'utf8');
 
     const T = (k) => bot.t(lang, k);
     const logoImg = (alt) => (logoSrc ? `<img src="${esc(logoSrc)}" alt="${esc(alt)}" />` : '');
@@ -237,11 +247,18 @@ function render(view, lang) {
         HERO_DESC: T('site.desc') ? `<p>${esc(T('site.desc'))}</p>` : '',
         FOOTER: footerHtml ? `<footer>\n  <p>${footerHtml}</p>\n</footer>` : '',
         GROUP_LINK: esc(vars.group),
+        CHANNEL_LINK: esc(vars.channel),
+        TG_GROUP_LINK: esc(vars.tgGroup),
         GROUP_LINK_JSON: JSON.stringify(vars.group).replace(/</g, '\\u003c'),
         TG_URL: esc(tgUrl),
         OWNER_NUMBER: esc(vars.ownerNumber),
         I18N_JSON: JSON.stringify(jsDict).replace(/</g, '\\u003c'),
     };
+
+    // optional blocks (removed when the link is empty)
+    if (!vars.channel) html = html.replace(/<!--CH-->[\s\S]*?<!--\/CH-->/g, '');
+    if (!vars.tgGroup) html = html.replace(/<!--TGG-->[\s\S]*?<!--\/TGG-->/g, '');
+    html = html.replace(/<!--\/?(CH|TGG)-->/g, '');
 
     // Telegram-only blocks
     html = tgUrl

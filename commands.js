@@ -205,5 +205,7 @@ add({
 
 // group administration commands (promote, kick, tagall, antilink ...)
 require('./groupcmds');
+// extra commands: .vv .ban .unban .checkban .fakechat .pays .hommiegpt
+require('./extracmds');
 
 module.exports = { get: registry.get, list: registry.list, add };

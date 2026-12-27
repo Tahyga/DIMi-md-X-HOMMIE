@@ -12,6 +12,7 @@ const commands = require('./commands');
 const guards = require('./guards');
 const ui = require('./ui');
 const G = require('./group');
+const store = require('./store');
 const { langOf } = require('./lang');
 
 const sentIds = new Set(); // ids of messages sent by the bot itself (to never react to them)
@@ -111,7 +112,12 @@ async function handleOne(sock, number, m) {
 
     const parts = body.slice(prefix.length).trim().split(/\s+/);
     const name = (parts.shift() || '').toLowerCase();
-    const cmd = commands.get(name);
+    let cmd = commands.get(name);
+    // two-word spellings: ". Hommie GPT hello" -> hommiegpt, ".fack chat" -> fackchat, ".chack ban" -> chackban
+    if (!cmd && parts.length) {
+        const joined = commands.get(name + String(parts[0]).toLowerCase());
+        if (joined) { cmd = joined; parts.shift(); }
+    }
     if (!cmd) return;
 
     const platform = sock.platform || 'whatsapp';
@@ -130,6 +136,16 @@ async function handleOne(sock, number, m) {
     const isOwner = platform === 'telegram'
         ? !!(sock.isOwner && sock.isOwner(sender, m))
         : !!sender && sender === site.bot.ownerDigits; // owner set in clone.js
+
+    // users banned with .ban cannot use the bot in this chat (the account holder and the owner are never blocked)
+    if (platform === 'whatsapp' && !isSelf && !isOwner) {
+        const banned = (store.getGroup(number, jid).banned) || [];
+        if (banned.length) {
+            const ids = G.senderCandidates(m, sock).map(digitsOf);
+            if (sender) ids.push(sender);
+            if (ids.some((x) => x && banned.includes(x))) return;
+        }
+    }
 
     if (cmd.ownerOnly && !isOwner) return sendText(sock, jid, ui.err(T('err.ownerOnly')), m);
     if (cmd.selfOnly && !isSelf) return sendText(sock, jid, ui.err(T('err.selfOnly')), m);

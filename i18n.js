@@ -101,6 +101,9 @@ const en = {
     // ---------------------------------------------------------------- messages sent on connection
     'welcome.connected': '✅ *{name}* connected successfully!\n\nThe bot is now active on your number.\n• Send *{prefix}menu* to see all the commands.\n• Send *{prefix}logout* to disconnect it (or remove the device in WhatsApp > Linked devices).',
     'footer.group': '🔗 Join our group:\n{group}',
+    'footer.channel': '📢 WhatsApp channel:\n{link}',
+    'footer.tgGroup': '✈️ Telegram group:\n{link}',
+    'hero.channel': 'WhatsApp channel', 'hero.tgGroup': 'Telegram group',
     'tg.start': '👋 Hi {user}! I am *{name}*.\nSend *{p}menu* (or /menu) to see the commands.',
 
     // ---------------------------------------------------------------- connection errors (shown on the website)
@@ -264,6 +267,9 @@ const ht = {
 
     'welcome.connected': '✅ *{name}* konekte ak siksè !\n\nBot la aktif sou nimewo ou kounye a.\n• Voye *{prefix}menu* pou wè tout kòmand yo.\n• Voye *{prefix}logout* pou dekonekte l (oswa retire aparèy la nan WhatsApp > Aparèy konekte).',
     'footer.group': '🔗 Rejwenn gwoup nou an :\n{group}',
+    'footer.channel': '📢 Chèn WhatsApp nou an :\n{link}',
+    'footer.tgGroup': '✈️ Gwoup Telegram nou an :\n{link}',
+    'hero.channel': 'Chèn WhatsApp', 'hero.tgGroup': 'Gwoup Telegram',
     'tg.start': '👋 Bonjou {user} ! Mwen se *{name}*.\nVoye *{p}menu* (oswa /menu) pou wè kòmand yo.',
 
     'e.invalidNumber': 'Nimewo a pa valid. Mete l ak kòd peyi a, san + ni espas (egzanp : 50937123456).',
