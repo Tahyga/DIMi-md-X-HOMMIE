@@ -328,12 +328,36 @@ async function askGemini(key, messages) {
     }
 }
 
+// Groq: ask the API which chat models this key can use (cached 10 min), fastest-looking first
+let groqCache = { at: 0, ids: [] };
+async function groqModels(base, key) {
+    if (groqCache.ids.length && Date.now() - groqCache.at < 600000) return groqCache.ids;
+    try {
+        const res = await fetch(base + '/models', { headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(8000) });
+        const j = await res.json();
+        const ids = (j.data || [])
+            .filter((m) => m && m.id && m.active !== false)
+            .map((m) => String(m.id))
+            .filter((id) => !/(whisper|tts|guard|embed|playai|orpheus|safeguard|vision-preview|compound)/i.test(id));
+        const score = (id) => (/(instant|8b|mini|small)/i.test(id) ? 0 : /(llama|gpt-oss|qwen|gemma|mistral)/i.test(id) ? 1 : 2);
+        ids.sort((x, y) => score(x) - score(y));
+        console.log('hommiegpt groq models:', ids.slice(0, 6).join(', '));
+        if (ids.length) groqCache = { at: Date.now(), ids };
+        return ids;
+    } catch (e) {
+        console.log('hommiegpt groq models list failed:', e && e.message);
+        return groqCache.ids;
+    }
+}
+
 async function askAI(messages) {
     const key = process.env.AI_API_KEY;
     const provider = (process.env.AI_PROVIDER || 'anthropic').toLowerCase();
     if (provider === 'groq') {
         const base = 'https://api.groq.com/openai/v1';
-        const models = [process.env.AI_MODEL || 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'].filter((m, i, a) => a.indexOf(m) === i);
+        const list = await groqModels(base, key);
+        const models = [process.env.AI_MODEL, ...list].filter((m, i, arr) => m && arr.indexOf(m) === i).slice(0, 4);
+        if (!models.length) throw new Error('no Groq model available for this key');
         let lastErr;
         for (const model of models) {
             try { return await openaiStyle(base, key, model, messages, 15000); } catch (e) {
@@ -399,6 +423,10 @@ add({
     run: async (ctx) => {
         if (!process.env.AI_API_KEY) return ctx.reply('AI_API_KEY missing.');
         const provider = (process.env.AI_PROVIDER || 'anthropic').toLowerCase();
+        if (provider === 'groq') {
+            const ids = await groqModels('https://api.groq.com/openai/v1', process.env.AI_API_KEY);
+            return ctx.reply('Groq models (' + ids.length + '):\n' + ids.slice(0, 40).join('\n') + '\n\nCurrent: ' + (process.env.AI_MODEL || 'auto'));
+        }
         if (provider !== 'gemini') return ctx.reply('Provider: ' + provider + ' / model: ' + (process.env.AI_MODEL || 'default'));
         try {
             const res = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/models', { headers: { Authorization: 'Bearer ' + process.env.AI_API_KEY }, signal: AbortSignal.timeout(10000) });
