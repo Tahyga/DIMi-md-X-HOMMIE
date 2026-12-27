@@ -253,46 +253,88 @@ const SYSTEM = () => `You are Hommie GPT, the AI assistant of the bot "${site.bo
     'Keep answers clear and reasonably short for a chat app (no long markdown tables, no headings). ' +
     'If you do not know something or it may have changed recently, say so instead of inventing it.';
 
-async function askAI(messages) {
-    const key = process.env.AI_API_KEY;
-    const provider = (process.env.AI_PROVIDER || 'anthropic').toLowerCase();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function postJson(url, headers, body) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 45000);
+    const timer = setTimeout(() => ctrl.abort(), 40000);
     try {
-        if (provider === 'openai' || provider === 'gemini') {
-            const isGemini = provider === 'gemini';
-            const base = (isGemini ? 'https://generativelanguage.googleapis.com/v1beta/openai' : (process.env.AI_BASE_URL || 'https://api.openai.com/v1')).replace(/\/+$/, '');
-            const res = await fetch(base + '/chat/completions', {
-                method: 'POST',
-                signal: ctrl.signal,
-                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-                body: JSON.stringify({
-                    model: process.env.AI_MODEL || (isGemini ? 'gemini-flash-latest' : 'gpt-4o-mini'),
-                    max_tokens: 700,
-                    messages: [{ role: 'system', content: SYSTEM() }, ...messages],
-                }),
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error((data && data.error && data.error.message) || 'HTTP ' + res.status);
-            return String(data.choices[0].message.content || '').trim();
+        const res = await fetch(url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+        const raw = await res.text();
+        let data = null;
+        try { data = JSON.parse(raw); } catch (e) { /* not JSON */ }
+        if (!res.ok) {
+            const msg = (data && data.error && data.error.message) || (Array.isArray(data) && data[0] && data[0].error && data[0].error.message) || raw.slice(0, 200);
+            const err = new Error(`HTTP ${res.status} ${msg}`);
+            err.status = res.status;
+            throw err;
         }
-        const res = await fetch('https://api.anthropic.com/v1/messages', {
-            method: 'POST',
-            signal: ctrl.signal,
-            headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-            body: JSON.stringify({
-                model: process.env.AI_MODEL || 'claude-haiku-5-5',
-                max_tokens: 700,
-                system: SYSTEM(),
-                messages,
-            }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error((data && data.error && data.error.message) || 'HTTP ' + res.status);
-        return (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+        return data;
     } finally {
         clearTimeout(timer);
     }
+}
+
+async function openaiStyle(base, key, model, messages) {
+    const data = await postJson(base + '/chat/completions', { Authorization: 'Bearer ' + key }, {
+        model,
+        max_tokens: 700,
+        messages: [{ role: 'system', content: SYSTEM() }, ...messages],
+    });
+    return String(data.choices[0].message.content || '').trim();
+}
+
+// Gemini: retry on 429/5xx, then try the other "flash" models listed by the API
+async function askGemini(key, messages) {
+    const base = 'https://generativelanguage.googleapis.com/v1beta/openai';
+    const wanted = process.env.AI_MODEL || 'gemini-flash-latest';
+    let lastErr;
+    const attempt = async (model) => {
+        for (let i = 0; i < 3; i++) {
+            try {
+                return await openaiStyle(base, key, model, messages);
+            } catch (e) {
+                lastErr = e;
+                console.log(`hommiegpt [${model}] ${e.message}`);
+                if (e.status && ![429, 500, 502, 503, 504].includes(e.status)) throw e; // 400/401/403/404: retrying is useless
+                await sleep(1200 * (i + 1));
+            }
+        }
+        throw lastErr;
+    };
+    try {
+        return await attempt(wanted);
+    } catch (e) {
+        if (process.env.AI_MODEL) throw e; // the owner chose the model: do not switch silently
+        // discover other models available for this key
+        let ids = [];
+        try {
+            const res = await fetch(base + '/models', { headers: { Authorization: 'Bearer ' + key } });
+            const j = await res.json();
+            ids = (j.data || []).map((m) => String(m.id || '').replace(/^models\//, '')).filter((id) => /flash/i.test(id) && !/(image|tts|live|audio|preview-)/i.test(id) && id !== wanted);
+        } catch (e2) { /* ignore */ }
+        for (const id of ids.slice(0, 3)) {
+            try { return await attempt(id); } catch (e3) { /* try next */ }
+        }
+        throw lastErr || e;
+    }
+}
+
+async function askAI(messages) {
+    const key = process.env.AI_API_KEY;
+    const provider = (process.env.AI_PROVIDER || 'anthropic').toLowerCase();
+    if (provider === 'gemini') return askGemini(key, messages);
+    if (provider === 'openai') {
+        const base = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+        return openaiStyle(base, key, process.env.AI_MODEL || 'gpt-4o-mini', messages);
+    }
+    const data = await postJson('https://api.anthropic.com/v1/messages', { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, {
+        model: process.env.AI_MODEL || 'claude-haiku-5-5',
+        max_tokens: 700,
+        system: SYSTEM(),
+        messages,
+    });
+    return (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
 }
 
 add({
