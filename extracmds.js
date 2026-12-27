@@ -4,7 +4,7 @@
  *
  * Settings for .hommiegpt (environment variables on Render):
  *   AI_API_KEY    required  (key of your AI provider)
- *   AI_PROVIDER   'gemini' (Google AI Studio, has a free tier) | 'anthropic' (default) | 'openai' (any OpenAI-compatible API)
+ *   AI_PROVIDER   'groq' (fast, free tier) | 'gemini' (Google AI Studio, has a free tier) | 'anthropic' (default) | 'openai' (any OpenAI-compatible API)
  *   AI_MODEL      model name (default: gemini-flash-latest / claude-haiku-5-5 / gpt-4o-mini)
  *   AI_BASE_URL   only for 'openai' (default https://api.openai.com/v1)
  */
@@ -249,15 +249,16 @@ const MAX_TURNS = 6;
 
 const SYSTEM = () => `You are Hommie GPT, the AI assistant of the bot "${site.bot.name}" on WhatsApp and Telegram. ` +
     'Answer questions like a helpful, friendly AI assistant (general knowledge, explanations, writing, translation, coding, advice). ' +
-    "Always reply in the language the user writes in (Haitian Creole, French, English, Spanish...). " +
+    'LANGUAGE: reply in English by default. Only if the user clearly writes in another language (Haitian Creole, French, Spanish...) or asks for one, reply in that language. ' +
+    'EMOJIS: add 1-3 emojis that fit the situation and the mood (e.g. 😊 greetings, 💡 tips, 😂 jokes, 🙏 thanks, ⚠️ warnings, 😔 sad news). Do not put an emoji in every sentence. ' +
     'Keep answers clear and reasonably short for a chat app (no long markdown tables, no headings). ' +
     'If you do not know something or it may have changed recently, say so instead of inventing it.';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function postJson(url, headers, body) {
+async function postJson(url, headers, body, timeoutMs) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 40000);
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs || 40000);
     try {
         const res = await fetch(url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
         const raw = await res.text();
@@ -275,46 +276,53 @@ async function postJson(url, headers, body) {
     }
 }
 
-async function openaiStyle(base, key, model, messages) {
+async function openaiStyle(base, key, model, messages, timeoutMs) {
     const data = await postJson(base + '/chat/completions', { Authorization: 'Bearer ' + key }, {
         model,
         max_tokens: 700,
         messages: [{ role: 'system', content: SYSTEM() }, ...messages],
-    });
+    }, timeoutMs);
     return String(data.choices[0].message.content || '').trim();
 }
 
-// Gemini: retry on 429/5xx, then try the other "flash" models listed by the API
+// Gemini: short timeout per try, then switch quickly to other (lighter) "flash" models. Whole answer capped at ~35 s.
 async function askGemini(key, messages) {
     const base = 'https://generativelanguage.googleapis.com/v1beta/openai';
     const wanted = process.env.AI_MODEL || 'gemini-flash-latest';
+    const deadline = Date.now() + 35000;
     let lastErr;
-    const attempt = async (model) => {
-        for (let i = 0; i < 3; i++) {
+    const attempt = async (model, tries) => {
+        for (let i = 0; i < tries; i++) {
+            const left = deadline - Date.now();
+            if (left < 4000) throw lastErr || new Error('timeout');
             try {
-                return await openaiStyle(base, key, model, messages);
+                return await openaiStyle(base, key, model, messages, Math.min(12000, left));
             } catch (e) {
                 lastErr = e;
                 console.log(`hommiegpt [${model}] ${e.message}`);
                 if (e.status && ![429, 500, 502, 503, 504].includes(e.status)) throw e; // 400/401/403/404: retrying is useless
-                await sleep(1200 * (i + 1));
+                await sleep(800);
             }
         }
         throw lastErr;
     };
     try {
-        return await attempt(wanted);
+        return await attempt(wanted, 1);
     } catch (e) {
-        if (process.env.AI_MODEL) throw e; // the owner chose the model: do not switch silently
-        // discover other models available for this key
+        if (process.env.AI_MODEL) { try { return await attempt(wanted, 1); } catch (e2) { throw e2; } } // the owner chose the model: no silent switch
         let ids = [];
         try {
-            const res = await fetch(base + '/models', { headers: { Authorization: 'Bearer ' + key } });
+            const res = await fetch(base + '/models', { headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(5000) });
             const j = await res.json();
-            ids = (j.data || []).map((m) => String(m.id || '').replace(/^models\//, '')).filter((id) => /flash/i.test(id) && !/(image|tts|live|audio|preview-)/i.test(id) && id !== wanted);
-        } catch (e2) { /* ignore */ }
-        for (const id of ids.slice(0, 3)) {
-            try { return await attempt(id); } catch (e3) { /* try next */ }
+            ids = (j.data || []).map((m) => String(m.id || '').replace(/^models\//, ''))
+                .filter((id) => /flash/i.test(id) && !/(image|tts|live|audio|preview-|embedding)/i.test(id) && id !== wanted)
+                .sort((x, y) => (/lite/i.test(y) ? 1 : 0) - (/lite/i.test(x) ? 1 : 0)); // lighter models first
+        } catch (e2) { console.log('hommiegpt models list failed:', e2 && e2.message); }
+        const known = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'].filter((id) => id !== wanted && !ids.includes(id));
+        ids = [...ids, ...known];
+        console.log('hommiegpt fallback models:', ids.slice(0, 5).join(', '));
+        for (const id of ids.slice(0, 5)) {
+            try { return await attempt(id, 1); } catch (e3) { if (Date.now() > deadline - 4000) break; }
         }
         throw lastErr || e;
     }
@@ -323,6 +331,19 @@ async function askGemini(key, messages) {
 async function askAI(messages) {
     const key = process.env.AI_API_KEY;
     const provider = (process.env.AI_PROVIDER || 'anthropic').toLowerCase();
+    if (provider === 'groq') {
+        const base = 'https://api.groq.com/openai/v1';
+        const models = [process.env.AI_MODEL || 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'].filter((m, i, a) => a.indexOf(m) === i);
+        let lastErr;
+        for (const model of models) {
+            try { return await openaiStyle(base, key, model, messages, 15000); } catch (e) {
+                lastErr = e;
+                console.log(`hommiegpt [groq ${model}] ${e.message}`);
+                if (e.status && [401, 403].includes(e.status)) throw e; // bad key: switching model will not help
+            }
+        }
+        throw lastErr;
+    }
     if (provider === 'gemini') return askGemini(key, messages);
     if (provider === 'openai') {
         const base = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
@@ -367,6 +388,26 @@ add({
         } catch (e) {
             console.log('hommiegpt error:', e && e.message);
             await ctx.reply(L(ctx, '❌ Hommie GPT pa disponib kounye a. Eseye ankò talè.', '❌ Hommie GPT is unavailable right now. Please try again later.'));
+        }
+    },
+});
+
+add({
+    name: 'aimodels',
+    category: 'owner',
+    ownerOnly: true,
+    run: async (ctx) => {
+        if (!process.env.AI_API_KEY) return ctx.reply('AI_API_KEY missing.');
+        const provider = (process.env.AI_PROVIDER || 'anthropic').toLowerCase();
+        if (provider !== 'gemini') return ctx.reply('Provider: ' + provider + ' / model: ' + (process.env.AI_MODEL || 'default'));
+        try {
+            const res = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/models', { headers: { Authorization: 'Bearer ' + process.env.AI_API_KEY }, signal: AbortSignal.timeout(10000) });
+            const j = await res.json();
+            if (!res.ok) return ctx.reply('HTTP ' + res.status + ' ' + JSON.stringify(j).slice(0, 300));
+            const ids = (j.data || []).map((m) => String(m.id).replace(/^models\//, '')).filter((x) => /gemini/i.test(x));
+            await ctx.reply('Gemini models (' + ids.length + '):\n' + ids.slice(0, 40).join('\n') + '\n\nCurrent: ' + (process.env.AI_MODEL || 'gemini-flash-latest'));
+        } catch (e) {
+            await ctx.reply('Error: ' + (e && e.message));
         }
     },
 });
