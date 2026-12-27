@@ -24,9 +24,9 @@ module.exports = {
   //  BRANDING
   // ------------------------------------------------------------
   brand: {
-    name: 'Hommie MD pito',
-    botName: '𝑯𝒐𝒎𝒎𝒊𝒆 𝑴𝑫 𝒑𝒊𝒕𝒐',
-    owner: 'DIMi-X HOMMIE',
+    name: 'Hommie-MD pito',
+    botName: '𝑯𝒐𝒎𝒎𝒊𝒆-𝑴𝑫 𝒑𝒊𝒕𝒐',
+    owner: 'Family LFI 🎅',
     developer: 'DIMi-XHOMMIExTahyga',
     siteTitle: '{name}',          // tit nan ba anwo a (toujou an MAJIskil)
   },
